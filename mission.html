@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>rLearn Explorer Challenge</title>
+<style>
+body {
+  margin: 0;
+  font-family: 'Courier New', monospace;
+  background: linear-gradient(to bottom, #0a0a0a, #111);
+  color: #00ffcc;
+  text-align: center;
+  overflow-x: hidden;
+}
+.container {
+  max-width: 800px;
+  margin: 20px auto;
+  padding: 30px;
+  background: rgba(0,0,0,0.9);
+  border: 2px solid #00ffcc;
+  border-radius: 15px;
+  box-shadow: 0 0 30px #00ffcc;
+  position: relative;
+}
+.hidden { display: none; }
+button {
+  padding: 12px 30px;
+  border-radius: 8px;
+  border: 2px solid #00ffcc;
+  background: transparent;
+  color: #00ffcc;
+  cursor: pointer;
+  font-size: 1.1em;
+  margin-top: 10px;
+  transition: 0.3s;
+}
+button:hover {
+  background: #00ffcc;
+  color: #000;
+  box-shadow: 0 0 20px #00ffcc;
+}
+input {
+  margin-top: 15px;
+  padding: 10px;
+  font-size: 1em;
+  border: 2px solid #00ffcc;
+  background: #111;
+  color: #00ffcc;
+  border-radius: 6px;
+  width: 70%;
+  text-align: center;
+}
+.message {
+  margin-top: 15px;
+  font-weight: bold;
+  font-size: 1.2em;
+}
+.memory-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 100px);
+  grid-gap: 20px;
+  justify-content: center;
+  margin-top: 20px;
+}
+.card {
+  width: 100px;
+  height: 100px;
+  perspective: 1000px;
+}
+.card-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  text-align: center;
+  transition: transform 0.6s;
+  transform-style: preserve-3d;
+  cursor: pointer;
+}
+.card.flipped .card-inner {
+  transform: rotateY(180deg);
+}
+.card-front, .card-back {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  backface-visibility: hidden;
+  border-radius: 10px;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  font-size:2.5em;
+  box-shadow: 0 0 10px #00ffcc;
+}
+.card-front { background: #111; color: #00ffcc; }
+.card-back { background: #00ffcc; color: #000; transform: rotateY(180deg); }
+.tile {
+  background: #111;
+  border: 2px solid #00ffcc;
+  color: #00ffcc;
+  padding: 20px;
+  border-radius: 10px;
+  cursor: grab;
+  transition: 0.3s;
+  font-size: 1.1em;
+}
+.tile:hover { background: #00ffcc; color: #000; transform: scale(1.05); }
+#dragContainer {display:flex;justify-content:center;gap:15px;flex-wrap:wrap;margin-top:20px;}
+.letterBox {
+  display:inline-block;
+  border-bottom:2px solid #00ffcc;
+  padding:5px 10px;
+  margin:0 3px;
+  font-size:1.5em;
+  position:relative;
+  cursor:help;
+}
+.letterBox:hover::after {
+  content: attr(data-hint);
+  position:absolute;
+  bottom:125%;
+  left:50%;
+  transform:translateX(-50%);
+  background:rgba(0,0,0,0.85);
+  color:#00ffcc;
+  padding:5px 8px;
+  font-size:.9em;
+  border-radius:5px;
+  box-shadow:0 0 10px #00ffcc;
+}
+.confetti {
+  position:absolute;
+  width:10px;
+  height:10px;
+  background:#00ffcc;
+  top:-20px;
+  animation:fall 2s linear forwards;
+  z-index:9999;
+}
+@keyframes fall {
+  0%{transform:translateY(0) rotate(0deg);opacity:1;}
+  100%{transform:translateY(600px) rotate(360deg);opacity:0;}
+}
+.balloon {
+  position:absolute;
+  width:30px;
+  height:40px;
+  background:#00ffcc;
+  border-radius:50% 50% 50% 50%;
+  top:600px;
+  animation:rise 3s linear forwards;
+}
+@keyframes rise {
+  0%{top:600px;transform:scale(0.8);}
+  100%{top:-100px;transform:scale(1.2);}
+}
+#tagline {
+  position: relative; /* above letters */
+  z-index: 999;
+  opacity: 0;
+  transition: opacity 2s;
+  font-size: 1.5em;
+  margin-top: 30px;
+}
+.reward { font-size:1.5em; margin-top:20px; color:#00ffcc; font-weight:bold; }
+</style>
+</head>
+<body>
+
+<!-- Intro -->
+<div id="intro" class="container">
+  <h1>✨ Explorer, Your Journey Awaits ✨</h1>
+  <p>Step into the vault of hidden knowledge.<br>Each challenge brings you closer to discovery.</p>
+  <button id="startBtn">Begin Challenge</button>
+</div>
+
+<!-- Level 1 -->
+<div id="level1" class="container hidden">
+  <h2>Level 1</h2>
+  <p><em>"I speak without a mouth and hear without ears. What am I?"</em></p>
+  <input type="text" id="answer1" placeholder="Type your answer..." autofocus/>
+  <div class="message" id="msg1"></div>
+  <button onclick="checkLevel1()">Submit</button>
+</div>
+
+<!-- Level 2 -->
+<div id="level2" class="container hidden">
+  <h2>Level 2 – Memory Match Challenge</h2>
+  <p>Match the pairs of icons to unlock the next letters.</p>
+  <div class="memory-grid" id="memoryGrid"></div>
+  <div class="message" id="msg2"></div>
+</div>
+
+<!-- Level 3 -->
+<div id="level3" class="container hidden">
+  <h2>Level 3 – Learning Sequence</h2>
+  <p>Drag the steps into correct order:</p>
+  <div id="dragContainer"></div>
+  <button onclick="checkLevel3()">Submit Order</button>
+  <div class="message" id="msg3"></div>
+</div>
+
+<!-- Level 4 -->
+<div id="level4" class="container hidden">
+  <h2>Final Level – Assemble the Name</h2>
+  <p>Use the letters collected from previous levels to unlock the vault:</p>
+  <div id="letterSlots"></div>
+  <input type="text" id="answer4" placeholder="Enter final name..." autofocus/>
+  <div class="message" id="msg4"></div>
+  <button onclick="checkLevel4()">Submit</button>
+</div>
+
+<!-- Final Reveal -->
+<div id="final" class="container hidden" style="position:relative;overflow:hidden;">
+  <h1>🎉 Congratulations, Explorer! 🎉</h1>
+  <p id="giftTeaser">Some explorers may receive a special code! Will you be one of them?</p>
+  <div id="rLearnReveal" style="font-size:3em; margin:20px 0; height:60px; position:relative;"></div>
+  <p id="tagline"><em>Your edge for what's next</em></p>
+  <p class="reward" id="rewardMsg"></p>
+</div>
+
+<script>
+// Globals
+const intro=document.getElementById('intro');
+const level1=document.getElementById('level1');
+const level2=document.getElementById('level2');
+const level3=document.getElementById('level3');
+const level4=document.getElementById('level4');
+const final=document.getElementById('final');
+let collectedLetters=[];
+let giftWinners=0;
+
+// Start
+document.getElementById('startBtn').addEventListener('click',()=>{
+  intro.classList.add('hidden');
+  level1.classList.remove('hidden');
+  document.getElementById('answer1').focus();
+});
+
+// Level1
+function checkLevel1(){
+  const input=document.getElementById('answer1').value.trim().toLowerCase();
+  const msg=document.getElementById('msg1');
+  if(input==="echo"){
+    msg.style.color="#00ffcc"; msg.innerText="✅ Correct!";
+    collectedLetters.push('r'); launchConfetti();
+    setTimeout(()=>{level1.classList.add('hidden'); level2.classList.remove('hidden'); initMemoryGame();},1000);
+  }else{ msg.style.color="#ff004c"; msg.innerText="❌ Try again.";}
+}
+
+// Level2
+const conceptIcons=[{name:"Knowledge", img:"📚"},{name:"Curiosity", img:"❓"},{name:"Observe", img:"👁️"},{name:"Reflect", img:"🔄"},{name:"Explore", img:"🗺️"},{name:"Practice", img:"🏋️"}];
+let memoryCards=[],firstCard=null,secondCard=null,lockBoard=false,matches=0;
+
+function initMemoryGame(){
+  memoryCards=[...conceptIcons,...conceptIcons]; memoryCards.sort(()=>Math.random()-0.5);
+  const grid=document.getElementById('memoryGrid'); grid.innerHTML=''; matches=0; firstCard=null; secondCard=null;
+  memoryCards.forEach(concept=>{
+    const card=document.createElement('div'); card.classList.add('card');
+    const inner=document.createElement('div'); inner.classList.add('card-inner');
+    inner.innerHTML=`<div class="card-front"></div><div class="card-back">${concept.img}</div>`;
+    card.appendChild(inner);
+    card.dataset.name=concept.name;
+    card.addEventListener('click',()=>flipCard(card));
+    grid.appendChild(card);
+  });
+}
+
+function flipCard(card){
+  if(lockBoard||card===firstCard) return;
+  card.classList.add('flipped');
+  if(!firstCard){ firstCard=card; return; }
+  secondCard=card; lockBoard=true; checkMatch();
+}
+
+function checkMatch(){
+  const msg=document.getElementById('msg2');
+  if(firstCard.dataset.name===secondCard.dataset.name){
+    matches++; sparkles(firstCard); sparkles(secondCard); resetBoard();
+    if(matches===conceptIcons.length){
+      msg.style.color="#00ffcc"; msg.innerText="✅ All pairs matched!"; launchBalloons();
+      collectedLetters.push('l'); setTimeout(()=>{level2.classList.add('hidden'); level3.classList.remove('hidden'); initDragDrop();},1500);
+    }
+  }else{
+    const a=firstCard,b=secondCard;
+    setTimeout(()=>{a.classList.remove('flipped'); b.classList.remove('flipped'); resetBoard(); msg.innerText="❌ Not a match"; msg.style.color="#ff004c";},800);
+  }
+}
+
+function resetBoard(){[firstCard,secondCard]=[null,null]; lockBoard=false;}
+function sparkles(card){const sparkle=document.createElement('div');sparkle.classList.add('confetti');sparkle.style.left=card.offsetLeft+50+"px";sparkle.style.top=card.offsetTop+"px";document.body.appendChild(sparkle); setTimeout(()=>sparkle.remove(),1000);}
+function launchConfetti(){for(let i=0;i<30;i++){const conf=document.createElement('div');conf.classList.add('confetti');conf.style.left=Math.random()*window.innerWidth+"px";conf.style.backgroundColor=`hsl(${Math.random()*360},100%,50%)`;document.body.appendChild(conf); setTimeout(()=>conf.remove(),2000);}}
+function launchBalloons(){for(let i=0;i<20;i++){const balloon=document.createElement('div');balloon.classList.add('balloon');balloon.style.left=Math.random()*window.innerWidth+"px";balloon.style.backgroundColor=`hsl(${Math.random()*360},100%,50%)`;document.body.appendChild(balloon); setTimeout(()=>balloon.remove(),3000);}}
+
+// Level3
+let dragOrder=[];
+function initDragDrop(){
+  const steps=["Explore","Engage","Apply","Assess"];
+  dragOrder=[...steps]; shuffleArray(dragOrder);
+  const container=document.getElementById('dragContainer'); container.innerHTML='';
+  dragOrder.forEach(step=>{
+    const tile=document.createElement('div'); tile.classList.add('tile'); tile.setAttribute('draggable',true); tile.textContent=step;
+    container.appendChild(tile);
+    tile.addEventListener('dragstart',dragStart); tile.addEventListener('dragover',dragOver);
+    tile.addEventListener('drop',drop); tile.addEventListener('dragend',dragEnd);
+  });
+}
+let dragSrc=null;
+function dragStart(e){dragSrc=this;}
+function dragOver(e){e.preventDefault();}
+function drop(e){e.stopPropagation(); if(dragSrc!==this){let temp=dragSrc.textContent; dragSrc.textContent=this.textContent; this.textContent=temp;}}
+function dragEnd(e){}
+function checkLevel3(){
+  const container=document.getElementById('dragContainer');
+  const tiles=Array.from(container.children).map(t=>t.textContent.toLowerCase());
+  const correct=["explore","engage","apply","assess"];
+  const msg=document.getElementById('msg3');
+  if(JSON.stringify(tiles)===JSON.stringify(correct)){
+    msg.style.color="#00ffcc"; msg.innerText="✅ Correct!"; launchConfetti(); collectedLetters.push('e','a');
+    setTimeout(()=>{level3.classList.add('hidden'); initFinalLevel(); level4.classList.remove('hidden'); document.getElementById('answer4').focus();},1000);
+  }else{ msg.style.color="#ff004c"; msg.innerText="❌ Try again.";}
+}
+
+// Level4
+function initFinalLevel(){
+  const slotDiv=document.getElementById('letterSlots'); slotDiv.innerHTML='';
+  const hints=["From Level1","From Level2","First step Level3","Second step Level3","Final letter"];
+  collectedLetters.forEach((_,i)=>{const span=document.createElement('span'); span.classList.add('letterBox'); span.innerText='_'; span.setAttribute('data-hint',hints[i]||''); slotDiv.appendChild(span);});
+}
+
+function revealRLearn(){
+  const letters = ['r','L','e','a','r','n'];
+  const container = document.getElementById('rLearnReveal');
+  container.innerHTML = '';
+  letters.forEach((ltr,i)=>{
+    const span = document.createElement('span');
+    span.innerText = ltr;
+    span.style.position = 'absolute';
+    span.style.fontSize = '3em';
+    span.style.color = '#00ffcc';
+    span.style.left = Math.random()*700 + 'px';
+    span.style.top = Math.random()*300 + 'px';
+    span.style.opacity = '0';
+    span.style.transition = `all 1.5s ease ${i*0.3}s`;
+    container.appendChild(span);
+    setTimeout(()=>{span.style.left = 100 + i*80 + 'px'; span.style.top='0px'; span.style.opacity='1';},50);
+  });
+  setTimeout(()=>{document.getElementById('tagline').style.opacity=1; generateReward();}, letters.length*400 + 1000);
+}
+
+// Reward logic
+function generateReward(){
+  const rewardMsg=document.getElementById('rewardMsg');
+  const chance=Math.floor(Math.random()*100)+1;
+  if(giftWinners<30 && chance<=50){ //50% chance and max 30
+    giftWinners++;
+    rewardMsg.innerHTML=`🎁 Congrats! Your gift code: R-${Math.floor(Math.random()*999+100)}<br>Reach out to RamcoCorpU to claim your gift.`;
+  }else{
+    rewardMsg.innerText="🎉 Your journey with rLearn is complete! Keep exploring for surprises next time!";
+  }
+}
+
+function showFinal(){
+  level4.classList.add('hidden');
+  final.classList.remove('hidden');
+  launchConfetti();
+  launchBalloons();
+  revealRLearn();
+}
+
+function checkLevel4(){
+  const input=document.getElementById('answer4').value.trim().toLowerCase();
+  const msg=document.getElementById('msg4');
+  if(input==="rlearn"){ 
+    msg.style.color="#00ffcc"; msg.innerText="✅ Vault Unlocked!"; 
+    setTimeout(showFinal,1000);
+  }else{
+    msg.style.color="#ff004c"; msg.innerText="❌ Try again.";
+  }
+}
+
+// Utility
+function shuffleArray(array){for(let i=array.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[array[i],array[j]]=[array[j],array[i]];}}
+</script>
+
+</body>
+</html>
